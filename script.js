@@ -109,6 +109,7 @@ async function loadReports() {
 
         button.onclick = async () => {
           await updateDoc(doc(db, "networkReports", item.id), {
+        
             status: "Resolved"
           });
           loadReports();
