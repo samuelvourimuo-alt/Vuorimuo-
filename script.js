@@ -135,6 +135,7 @@ async function loadReports() {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  alert("Submit button is connected!");
     if (!auth.currentUser) {
     alert("Please sign in with Google before submitting a report.");
     return;
