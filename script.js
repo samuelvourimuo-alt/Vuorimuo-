@@ -58,10 +58,12 @@ onAuthStateChanged(auth, user => {
     userStatus.textContent = "Signed in: " + user.email;
     loginBtn.style.display = "none";
     logoutBtn.style.display = "inline-block";
+    loadReports();
   } else {
     userStatus.textContent = "Not signed in";
     loginBtn.style.display = "inline-block";
     logoutBtn.style.display = "none";
+    reportList.textContent = "Please sign in to view reports.";
   }
 });
 const form = document.querySelector("form");
