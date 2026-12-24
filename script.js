@@ -44,12 +44,17 @@ setPersistence(auth, browserLocalPersistence)
 const loginBtn = document.getElementById("loginBtn");
 const logoutBtn = document.getElementById("logoutBtn");
 const userStatus = document.getElementById("userStatus");
-
 loginBtn.addEventListener("click", async () => {
   try {
+    userStatus.textContent = "Connecting to Google...";
+
+    await setPersistence(auth, browserLocalPersistence);
+
     await signInWithRedirect(auth, provider);
+
   } catch (error) {
-    alert(error.message);
+    userStatus.textContent = "Login failed";
+    alert("Google Login Error: " + error.code + "\n" + error.message);
   }
 });
 
