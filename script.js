@@ -87,10 +87,6 @@ logoutBtn.addEventListener("click", async () => {
   }
 });
 
-// RESTORE GOOGLE REDIRECT RESULT
-getRedirectResult(auth).catch(error => {
-  alert("Google redirect error: " + error.code);
-});
 
 // LOAD NETWORK REPORTS
 async function loadReports() {
