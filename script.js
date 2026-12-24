@@ -135,6 +135,10 @@ async function loadReports() {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+    if (!auth.currentUser) {
+    alert("Please sign in with Google before submitting a report.");
+    return;
+    }
 
   const inputs = form.querySelectorAll("input, select, textarea");
 
