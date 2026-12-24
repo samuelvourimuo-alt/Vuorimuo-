@@ -1,24 +1,123 @@
-<script type="module">
-  // Import the functions you need from the SDKs you need
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
-  // TODO: Add SDKs for Firebase products that you want to use
-  // https://firebase.google.com/docs/web/setup#available-libraries
 
-  // Your web app's Firebase configuration
-  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-  const firebaseConfig = {
-    apiKey: "AIzaSyBPPPBOe-m1WJTdoRFFvPc4L31XE2Zac6M",
-    authDomain: "campusnetwork-7090.firebaseapp.com",
-    databaseURL: "https://campusnetwork-7090-default-rtdb.firebaseio.com",
-    projectId: "campusnetwork-7090",
-    storageBucket: "campusnetwork-7090.firebasestorage.app",
-    messagingSenderId: "690541891064",
-    appId: "1:690541891064:web:929fb6f2ed0d4ef9fc9a0d",
-    measurementId: "G-PPDPVP37PV"
-  };
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 
-  // Initialize Firebase
-  const app = initializeApp(firebaseConfig);
-  const analytics = getAnalytics(app);
-</script>
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  getDocs,
+  updateDoc,
+  doc,
+  query,
+  orderBy
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBPPPBOe-m1WJTdoRFFvPc4L31XE2Zac6M",
+  authDomain: "campusnetwork-7090.firebaseapp.com",
+  projectId: "campusnetwork-7090",
+  storageBucket: "campusnetwork-7090.firebasestorage.app",
+  messagingSenderId: "690541891064",
+  appId: "1:690541891064:web:929fb6f2ed0d4ef9fc9a0d"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const form = document.querySelector("form");
+const reportList = document.getElementById("reportList");
+
+async function loadReports() {
+  try {
+    const snapshot = await getDocs(
+      query(collection(db, "networkReports"), orderBy("createdAt", "desc"))
+    );
+
+    reportList.innerHTML = "";
+
+    let total = 0;
+    let pending = 0;
+    let resolved = 0;
+
+    snapshot.forEach((item) => {
+      const report = item.data();
+      total++;
+
+      if (report.status === "Resolved") resolved++;
+      else pending++;
+
+      const div = document.createElement("div");
+      div.className = "report-item";
+
+      const heading = document.createElement("h3");
+      heading.textContent = report.problem || "Network problem";
+
+      const details = document.createElement("p");
+      details.textContent =
+        `${report.name} | ${report.location} | ${report.description}`;
+
+      const status = document.createElement("p");
+      status.textContent = `Status: ${report.status}`;
+
+      div.append(heading, details, status);
+
+      if (report.status !== "Resolved") {
+        const button = document.createElement("button");
+        button.textContent = "Mark as Resolved";
+
+        button.onclick = async () => {
+          await updateDoc(doc(db, "networkReports", item.id), {
+            status: "Resolved"
+          });
+          loadReports();
+        };
+
+        div.appendChild(button);
+      }
+
+      reportList.appendChild(div);
+    });
+
+    document.getElementById("totalReports").textContent = total;
+    document.getElementById("pendingReports").textContent = pending;
+    document.getElementById("resolvedReports").textContent = resolved;
+
+    if (total === 0) {
+      reportList.textContent = "No reports submitted yet.";
+    }
+  } catch (error) {
+    console.error("Error loading reports:", error);
+    reportList.textContent = "Could not load reports. Check Firebase.";
+  }
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const inputs = form.querySelectorAll("input, select, textarea");
+
+  const name = inputs[0].value.trim();
+  const location = inputs[1].value;
+  const problem = inputs[2].value;
+  const description = inputs[3].value.trim();
+
+  try {
+    await addDoc(collection(db, "networkReports"), {
+      name,
+      location,
+      problem,
+      description,
+      status: "Pending",
+      createdAt: new Date()
+    });
+
+    alert("Report submitted successfully!");
+    form.reset();
+    loadReports();
+  } catch (error) {
+    console.error("Error submitting report:", error);
+    alert("Report could not be saved. Please check Firebase.");
+  }
+});
+
+loadReports();
