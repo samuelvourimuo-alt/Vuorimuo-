@@ -27,10 +27,10 @@ const firebaseConfig = {
   messagingSenderId: "690541891064",
   appId: "1:690541891064:web:929fb6f2ed0d4ef9fc9a0d"
 };
-
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
+
 await setPersistence(auth, browserLocalPersistence);
 const provider = new GoogleAuthProvider();
 
