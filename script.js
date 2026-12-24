@@ -162,4 +162,3 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-loadReports();
