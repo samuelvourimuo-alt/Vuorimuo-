@@ -76,7 +76,7 @@ onAuthStateChanged(auth, user => {
 });
 const form = document.getElementById("faultForm");
 const reportList = document.getElementById("reportList");
-
+const provider = new GoogleAuthProvider();
 async function loadReports() {
   try {
     const snapshot = await getDocs(
