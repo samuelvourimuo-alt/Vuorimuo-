@@ -66,7 +66,7 @@ onAuthStateChanged(auth, user => {
     reportList.textContent = "Please sign in to view reports.";
   }
 });
-const form = document.querySelector("form");
+const form = document.getElementById("faultForm");
 const reportList = document.getElementById("reportList");
 
 async function loadReports() {
