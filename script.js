@@ -75,13 +75,12 @@ loginBtn.addEventListener("click", async () => {
 
   } catch (error) {
     userStatus.textContent = "Login failed";
-    alert("Login error: " + error.code + "\n" + error.message);
-  }
-});
+    
 
 // GOOGLE SIGN-OUT
 logoutBtn.addEventListener("click", async () => {
   try {
+    
     await signOut(auth);
   } catch (error) {
     alert("Sign-out error: " + error.message);
