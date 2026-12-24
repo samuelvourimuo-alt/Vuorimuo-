@@ -1,4 +1,6 @@
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
 import {
   getAuth,
   GoogleAuthProvider,
@@ -9,6 +11,7 @@ import {
   browserLocalPersistence,
   setPersistence
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
 import {
   getFirestore,
   collection,
@@ -28,60 +31,54 @@ const firebaseConfig = {
   messagingSenderId: "690541891064",
   appId: "1:690541891064:web:929fb6f2ed0d4ef9fc9a0d"
 };
- const app = initializeApp(firebaseConfig);
+
+const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
 
-setPersistence(auth, browserLocalPersistence)
-  .then(() => {
-    console.log("Authentication persistence enabled.");
-  })
-  .catch(error => {
-    console.error("Persistence error:", error);
-  });
-
+// HTML elements
+const form = document.getElementById("faultForm");
+const reportList = document.getElementById("reportList");
 const loginBtn = document.getElementById("loginBtn");
 const logoutBtn = document.getElementById("logoutBtn");
 const userStatus = document.getElementById("userStatus");
+
+// Check that required HTML elements exist
+if (!form || !reportList || !loginBtn || !logoutBtn || !userStatus) {
+  throw new Error("A required HTML element is missing. Check your HTML IDs.");
+}
+
+// Enable persistent login
+const persistenceReady = setPersistence(auth, browserLocalPersistence);
+
+// Google login
 loginBtn.addEventListener("click", async () => {
   try {
     userStatus.textContent = "Connecting to Google...";
-
-    await setPersistence(auth, browserLocalPersistence);
-
+    await persistenceReady;
     await signInWithRedirect(auth, provider);
-
   } catch (error) {
     userStatus.textContent = "Login failed";
-    alert("Google Login Error: " + error.code + "\n" + error.message);
+    alert(error.code + ": " + error.message);
   }
 });
 
+// Logout
 logoutBtn.addEventListener("click", async () => {
-  await signOut(auth);
-});
-
-getRedirectResult(auth).catch(error => {
-  console.error(error);
-});
-
-onAuthStateChanged(auth, user => {
-  if (user) {
-    userStatus.textContent = "Signed in: " + user.email;
-    loginBtn.style.display = "none";
-    logoutBtn.style.display = "inline-block";
-    loadReports();
-  } else {
-    userStatus.textContent = "Not signed in";
-    loginBtn.style.display = "inline-block";
-    logoutBtn.style.display = "none";
-    reportList.textContent = "Please sign in to view reports.";
+  try {
+    await signOut(auth);
+  } catch (error) {
+    alert(error.message);
   }
 });
-const form = document.getElementById("faultForm");
-const reportList = document.getElementById("reportList");
-const provider = new GoogleAuthProvider();
+
+// Recover Google redirect result
+getRedirectResult(auth).catch(error => {
+  alert("Google login error: " + error.code);
+});
+
+// Load reports from Firestore
 async function loadReports() {
   try {
     const snapshot = await getDocs(
@@ -94,7 +91,7 @@ async function loadReports() {
     let pending = 0;
     let resolved = 0;
 
-    snapshot.forEach((item) => {
+    snapshot.forEach(item => {
       const report = item.data();
       total++;
 
@@ -121,11 +118,14 @@ async function loadReports() {
         button.textContent = "Mark as Resolved";
 
         button.onclick = async () => {
-          await updateDoc(doc(db, "networkReports", item.id), {
-        
-            status: "Resolved"
-          });
-          loadReports();
+          try {
+            await updateDoc(doc(db, "networkReports", item.id), {
+              status: "Resolved"
+            });
+            await loadReports();
+          } catch (error) {
+            alert("Update failed: " + error.message);
+          }
         };
 
         div.appendChild(button);
@@ -141,26 +141,45 @@ async function loadReports() {
     if (total === 0) {
       reportList.textContent = "No reports submitted yet.";
     }
+
   } catch (error) {
     console.error("Error loading reports:", error);
     reportList.textContent = "Could not load reports. Check Firebase.";
   }
 }
 
-form.addEventListener("submit", async (event) => {
+// Monitor login status
+persistenceReady.then(() => {
+  onAuthStateChanged(auth, user => {
+    if (user) {
+      userStatus.textContent = "Signed in: " + user.email;
+      loginBtn.style.display = "none";
+      logoutBtn.style.display = "inline-block";
+      loadReports();
+    } else {
+      userStatus.textContent = "Not signed in";
+      loginBtn.style.display = "inline-block";
+      logoutBtn.style.display = "none";
+      reportList.textContent = "Please sign in to view reports.";
+    }
+  });
+}).catch(error => {
+  alert("Firebase setup error: " + error.message);
+});
+
+// Submit a network report
+form.addEventListener("submit", async event => {
   event.preventDefault();
-  alert("Submit button is connected!");
-    if (!auth.currentUser) {
+
+  if (!auth.currentUser) {
     alert("Please sign in with Google before submitting a report.");
     return;
-    }
+  }
 
-  const inputs = form.querySelectorAll("input, select, textarea");
-
-  const name = inputs[0].value.trim();
-  const location = inputs[1].value;
-  const problem = inputs[2].value;
-  const description = inputs[3].value.trim();
+  const name = document.getElementById("studentName").value.trim();
+  const location = document.getElementById("location").value;
+  const problem = document.getElementById("problem").value;
+  const description = document.getElementById("description").value.trim();
 
   try {
     await addDoc(collection(db, "networkReports"), {
@@ -174,10 +193,10 @@ form.addEventListener("submit", async (event) => {
 
     alert("Report submitted successfully!");
     form.reset();
-    loadReports();
+    await loadReports();
+
   } catch (error) {
     console.error("Error submitting report:", error);
-    alert("Report could not be saved. Please check Firebase.");
+    alert("Report could not be saved: " + error.message);
   }
 });
-
